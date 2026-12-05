@@ -8,6 +8,15 @@ import { getTowPaperDraft } from '../services/towPaperDrafts.js';
 import { hasKnownTowSpot, parseTowPlan } from "../services/parser.js";
 import { generateTowPermitPdf, towPermitFilename } from "../services/towPermit.js";
 import {
+  commitHistoricalDraft,
+  deleteHistoricalDraft,
+  extractPdfText,
+  listHistoricalDrafts,
+  parseHistoricalTowText,
+  saveHistoricalCandidates,
+  updateHistoricalDraft
+} from "../services/historicalImports.js";
+import {
   createTow,
   getTow,
   listTows,
@@ -147,6 +156,67 @@ router.post("/parse", requireBulkImport, (req, res) => {
   const allCandidates = parseTowPlan(req.body.text || "");
   const candidates = allCandidates.filter(hasKnownTowSpot);
   res.json({ candidates, ignoredCount: allCandidates.length - candidates.length, totalParsed: allCandidates.length });
+});
+
+router.get("/historical-imports", (_req, res) => {
+  res.json(listHistoricalDrafts());
+});
+
+router.post("/historical-imports/text", (req, res) => {
+  try {
+    const text = typeof req.body.text === "string" ? req.body.text : "";
+    const candidates = parseHistoricalTowText(text);
+    const drafts = saveHistoricalCandidates(candidates, {
+      sourceType: "text",
+      sourceText: text,
+      userId: req.user.id
+    });
+    writeAudit(req.user, "tow.historical_import_stage", { entityType: "tow", details: { sourceType: "text", count: drafts.length } });
+    res.status(201).json(drafts);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post("/historical-imports/pdf", express.raw({ type: "application/pdf", limit: "10mb" }), async (req, res) => {
+  try {
+    const text = await extractPdfText(req.body);
+    const candidates = parseHistoricalTowText(text);
+    const drafts = saveHistoricalCandidates(candidates, {
+      sourceType: "pdf",
+      sourceName: typeof req.query.name === "string" ? req.query.name : "tow-paper.pdf",
+      sourceText: text,
+      userId: req.user.id
+    });
+    writeAudit(req.user, "tow.historical_import_stage", { entityType: "tow", details: { sourceType: "pdf", count: drafts.length } });
+    res.status(201).json(drafts);
+  } catch (error) {
+    res.status(400).json({ error: diagnosticMessage(error) });
+  }
+});
+
+router.put("/historical-imports/:id", (req, res) => {
+  const draft = updateHistoricalDraft(req.params.id, req.body);
+  if (!draft) return res.status(404).json({ error: "Historical import draft not found." });
+  res.json(draft);
+});
+
+router.delete("/historical-imports/:id", (req, res) => {
+  if (!deleteHistoricalDraft(req.params.id)) return res.status(404).json({ error: "Historical import draft not found." });
+  writeAudit(req.user, "tow.historical_import_discard", { entityType: "historicalTowImport", entityId: req.params.id });
+  res.status(204).end();
+});
+
+router.post("/historical-imports/:id/commit", (req, res) => {
+  try {
+    const destination = req.body?.destination === 'pending' ? 'pending' : 'history';
+    const tow = commitHistoricalDraft(req.params.id, destination);
+    if (!tow) return res.status(404).json({ error: "Historical import draft not found." });
+    writeAudit(req.user, "tow.historical_import_complete", { entityType: "tow", entityId: tow.id, details: { destination, ...auditTowDetails(tow) } });
+    res.status(201).json(tow);
+  } catch (error) {
+    res.status(error.status || 400).json({ error: error.message });
+  }
 });
 
 router.post("/", (req, res) => {

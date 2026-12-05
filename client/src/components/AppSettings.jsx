@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Image as ImageIcon, Megaphone, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Download, Image as ImageIcon, Megaphone, RotateCcw, Sparkles, Trash2, Upload } from 'lucide-react';
 import { api } from '../lib/api.js';
 
-export function AppSettings({ settings, onChange, onAnnouncementCreated }) {
+export function AppSettings({ settings, currentUser, onChange, onAnnouncementCreated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(null);
+  const [autofillStatus, setAutofillStatus] = useState('');
   const [announcements, setAnnouncements] = useState([]);
   const [announcement, setAnnouncement] = useState({ title: '', message: '', imageUrl: '', kind: 'change', publishAt: '', expiresAt: '' });
   const [appearance, setAppearance] = useState({ nodeName: 'TowTeam', stationSubtitle: '', accentColor: '#22c55e', logoUrl: '', defaultTheme: 'dark', defaultLanguage: 'en' });
@@ -114,6 +115,15 @@ export function AppSettings({ settings, onChange, onAnnouncementCreated }) {
     } catch (err) { setError(err.message); setExportProgress(null); }
     finally { setExporting(false); }
   }
+  async function autofillActivePapers() {
+    if (!window.confirm('Autofill every active tow paper? Existing manual answers will be preserved and no tow will be marked paperwork complete.')) return;
+    setBusy(true); setError(''); setAutofillStatus('');
+    try {
+      const result = await api.autofillActiveTowPapers();
+      setAutofillStatus(`Autofilled ${result.updated} of ${result.total} active tow paper${result.total === 1 ? '' : 's'}. ${result.unchanged} already had all autofill values.`);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
   return (
     <section>
       <h3>Settings</h3>
@@ -197,9 +207,16 @@ export function AppSettings({ settings, onChange, onAnnouncementCreated }) {
       </div>
       <div className="favicon-setting">
         <h3>Active Tow Papers</h3>
-        <button className="btn blue" type="button" disabled={exporting} onClick={() => void exportActivePapers()}>
-          <Download size={18} />{exporting ? 'Preparing papers...' : 'Export Active Tow Papers'}
-        </button>
+        <p className="muted">Autofill unanswered checklist fields on every active tow without marking Tow Paper Complete.</p>
+        <div className="backup-controls">
+          <button className="btn green" type="button" disabled={busy || (!currentUser?.autofill && !currentUser?.canManageAutofill)} onClick={() => void autofillActivePapers()} title={!currentUser?.autofill && !currentUser?.canManageAutofill ? 'Autofill permission required' : ''}>
+            <Sparkles size={18} />Autofill Active Tow Papers
+          </button>
+          <button className="btn blue" type="button" disabled={exporting} onClick={() => void exportActivePapers()}>
+            <Download size={18} />{exporting ? 'Preparing papers...' : 'Export Active Tow Papers'}
+          </button>
+        </div>
+        {autofillStatus && <div className="notice" role="status">{autofillStatus}</div>}
         {exportProgress && <div className="export-progress" role="status">
           <span>{exportProgress.label}{exportProgress.percent !== null ? ` ${exportProgress.percent}%` : ''}</span>
           <progress max="100" {...(exportProgress.percent !== null ? { value: exportProgress.percent } : {})} />

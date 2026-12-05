@@ -5,12 +5,23 @@ import { writeAudit } from '../services/audit.js';
 import { faviconLimit, saveFavicon, resetFavicon } from '../services/favicon.js';
 import { router as paperBackupRoutes } from './paperBackups.js';
 import { router as nodeAdminRoutes } from './nodeAdmin.js';
+import { autofillActiveTowPapers } from '../services/activeTowPapers.js';
 
 export const router = express.Router();
 router.use('/paper-backups', paperBackupRoutes);
 router.use('/node-management', nodeAdminRoutes);
 router.get('/public', (_req, res) => res.json(getSettings()));
 router.get('/', (_req, res) => res.json(getSettings()));
+router.post('/active-tow-papers/autofill', requireSuperAdmin, (req, res) => {
+  if (!req.user.autofill && !req.user.canManageAutofill) return res.status(403).json({ error: 'Autofill permission required.' });
+  try {
+    const result = autofillActiveTowPapers(req.user.id);
+    writeAudit(req.user, 'tow.paper_autofill_bulk', { entityType: 'tow', details: result });
+    res.json(result);
+  } catch (error) {
+    res.status(error.status || 400).json({ error: error.message });
+  }
+});
 router.put('/favicon', requireSuperAdmin, express.raw({ type: ['image/png', 'application/octet-stream'], limit: faviconLimit }), (req, res) => {
   try {
     saveFavicon(req.body);

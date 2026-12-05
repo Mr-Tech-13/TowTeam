@@ -10,6 +10,7 @@ import { PaperBackupSettings } from "./components/PaperBackupSettings.jsx";
 import { NodeManagementSettings } from './components/NodeManagementSettings.jsx';
 import { TowForm } from "./components/TowForm.jsx";
 import { Workflow } from "./components/Workflow.jsx";
+import { HistoricalTowImport } from "./components/HistoricalTowImport.jsx";
 import "./styles/main.css";
 import { version } from "../../package-lock.json";
 import { isRtlLanguage, translate } from './lib/i18n.js';
@@ -514,7 +515,7 @@ function AdminUsersPage({ currentUser, onBack, airlines, onAirlinesChange, setti
           ))}
         </div>
         {adminView === "airlines" && <AirlineSettings airlines={airlines} onChange={onAirlinesChange} />}
-        {adminView === "settings" && <AppSettings settings={settings} onChange={onSettingsChange} onAnnouncementCreated={onAnnouncementCreated} />}
+        {adminView === "settings" && <AppSettings settings={settings} currentUser={currentUser} onChange={onSettingsChange} onAnnouncementCreated={onAnnouncementCreated} />}
         {adminView === "users" && (
           <>
             <form className="user-create" onSubmit={createUser}>
@@ -1412,6 +1413,7 @@ export default function App() {
                 <p className="muted">{t('noImportableTows')}</p>
               )}
             </div>}
+            <HistoricalTowImport airlines={airlines} language={language} onCommitted={load} />
           </section>
         )}
 

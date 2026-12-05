@@ -63,6 +63,7 @@ export const api = {
   testPaperDestination: () => request('/settings/paper-backups/destination/test', { method: 'POST', body: '{}' }),
   clearPaperBackupQueue: () => request('/settings/paper-backups/clear', { method: 'POST', body: '{}' }),
   retryPaperBackups: (replace = false) => request('/settings/paper-backups/retry', { method: 'POST', body: JSON.stringify({ replace }) }),
+  autofillActiveTowPapers: () => request('/settings/active-tow-papers/autofill', { method: 'POST', body: '{}' }),
   getSettings: () => request('/settings'),
   getPublicSettings: () => request('/settings/public'),
   uploadFavicon: async (file) => request('/settings/favicon', { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: await file.arrayBuffer() }),
@@ -144,6 +145,16 @@ export const api = {
   updateTow: (id, tow) => request(`/tows/${id}`, { method: "PUT", body: JSON.stringify(tow) }),
   deleteTow: (id, reason) => request(`/tows/${id}`, { method: "DELETE", body: JSON.stringify({ reason }) }),
   parsePlan: (text) => request("/tows/parse", { method: "POST", body: JSON.stringify({ text }) }),
+  listHistoricalImports: () => request("/tows/historical-imports"),
+  importHistoricalText: (text) => request("/tows/historical-imports/text", { method: "POST", body: JSON.stringify({ text }) }),
+  importHistoricalPdf: async (file) => request(`/tows/historical-imports/pdf?${new URLSearchParams({ name: file.name })}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/pdf" },
+    body: await file.arrayBuffer()
+  }),
+  updateHistoricalImport: (id, tow) => request(`/tows/historical-imports/${id}`, { method: "PUT", body: JSON.stringify(tow) }),
+  deleteHistoricalImport: (id) => request(`/tows/historical-imports/${id}`, { method: "DELETE" }),
+  commitHistoricalImport: (id, destination = 'history') => request(`/tows/historical-imports/${id}/commit`, { method: "POST", body: JSON.stringify({ destination }) }),
   logStep: (id, step, payload = {}) => request(`/tows/${id}/steps/${step}`, { method: "POST", body: JSON.stringify(payload) }),
   undoLastStep: (id) => request(`/tows/${id}/steps/undo`, { method: "POST" })
 };

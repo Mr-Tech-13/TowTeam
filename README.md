@@ -6,6 +6,7 @@ It uses React/Vite, Express, and SQLite, with a mobile-friendly dark interface.
 ## Features
 
 - Active tow cards, manual creation, and copy/paste bulk import with review before saving.
+- Persistent historical-tow staging from pasted summaries or text-based/fillable PDFs.
 - Airline codes, names, colors, and airline-specific aircraft-type dropdowns.
 - Workflow timestamps, conditional GOAA controls for West Ramp tows, and undo of the last step.
 - Completed tow summaries, searchable/paginated History, and editable tow details.
@@ -17,6 +18,18 @@ It uses React/Vite, Express, and SQLite, with a mobile-friendly dark interface.
 Cards show the registration and airline code, not the flight number. The configured
 airline color forms a stripe across the top. Only Needs Review gets a special red
 outline and warning badge; workflow status is shown separately in the status badge.
+
+Historical imports are available in **Setup > Import Past Tows**. Parsed records are
+saved as pending review drafts, so they survive refreshes
+and can be corrected later. A draft must have an airline, aircraft type, registration,
+Tow from, Tow to, date, start time, and finish time before it can be added to History.
+**Add to History** creates a completed tow and runs the normal tow-paper generation/backup flow.
+**Add to Pending** creates an active tow with the historical workflow timestamps recorded and only
+Tow Paper Complete remaining. Super Admins with Autofill permission can use **Settings > Active Tow
+Papers > Autofill Active Tow Papers** to fill unanswered checklist fields on all active papers without
+completing those tows. PDF import
+reads selectable text and fillable form values; image-only scans must be OCR-processed
+before upload.
 
 ## Requirements
 
