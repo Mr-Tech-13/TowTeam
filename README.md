@@ -71,8 +71,10 @@ remote plain-HTTP access is not a supported login setup. Restrict direct access 
 the backend port as appropriate for your proxy/network.
 
 The default Compose file uses `node:24-bookworm-slim`, mounts the checkout, and keeps
-Node dependencies in a named volume. On container startup it runs `npm ci`,
-builds the frontend, and starts Express. It does **not** use the repository's
+Node dependencies in a named volume. On container startup it runs `npm ci --include=dev`,
+builds the frontend, prunes build-only dependencies, and starts Express. Explicitly
+including development dependencies is required because Vite builds the production UI
+while Compose runs with `NODE_ENV=production`. It does **not** use the repository's
 Dockerfile or build a custom image, and startup needs package-download access.
 
 ### Updating
