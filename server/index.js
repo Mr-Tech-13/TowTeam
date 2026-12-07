@@ -20,7 +20,6 @@ import { router as maintenanceRoutes } from "./routes/maintenance.js";
 import { router as towRoutes } from "./routes/tows.js";
 import { router as userRoutes } from "./routes/users.js";
 import { router as nodeManagementRoutes } from './routes/nodeManagement.js';
-import { router as crewMemberRoutes } from './routes/crewMembers.js';
 import { deleteExpiredSessions, ensureDefaultAdmin } from "./services/users.js";
 import { preparePaperEditorAssets } from './services/paperEditorAssets.js';
 import { serveFavicon } from './services/favicon.js';
@@ -113,7 +112,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/issues", issueRoutes);
 app.use("/api/maintenance", maintenanceRoutes);
 app.use("/api/users", userRoutes);
-app.use('/api/crew-members', crewMemberRoutes);
 app.use("/api/tows", towRoutes);
 
 if (fs.existsSync(indexHtml)) {

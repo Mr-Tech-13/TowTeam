@@ -520,7 +520,7 @@ Access restrictions are also enforced server-side.
 | `GET /api/settings/paper-backups`; destination GET/PUT/test; retry/clear | Local Administrator paper destination and transfer controls. |
 | `GET/PUT /api/settings/node-management`; enrollment and credential revocation routes | Local Administrator node identity and manager enrollment. |
 | `POST /api/node-management/enroll`; `GET /status`; `POST /jobs` | Rate-limited machine API for enrollment, health/version, and signed jobs. |
-| `GET/PUT /api/auth/preferences`; `/api/crew-members` | Per-user theme/language and driver/headset suggestions. |
+| `GET/PUT /api/auth/preferences` | Per-user theme and language preferences. |
 
 Workflow step identifiers are `setupStartedAt`, `goaaCalledAt`, `goaaArrivalAt`,
 `pushStartedAt` (retained API support), `towStartedAt`, `towCompletedAt`, and

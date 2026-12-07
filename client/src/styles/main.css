@@ -34,16 +34,6 @@ button:disabled {
   opacity: 0.65;
 }
 
-.crew-input { position: relative; display: grid; gap: 5px; }
-.crew-manage-toggle { width: fit-content; border: 0; padding: 0; background: transparent; color: #93c5fd; font-size: 0.8rem; }
-.crew-suggestions { position: absolute; z-index: 12; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow: auto; padding: 6px; border: 1px solid #475569; border-radius: 7px; background: #111827; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); }
-.crew-suggestions > div { display: grid; grid-template-columns: 1fr 38px 38px; align-items: center; gap: 4px; }
-.crew-suggestions button { min-height: 38px; border: 0; border-radius: 5px; background: transparent; color: #e2e8f0; }
-.crew-name { padding: 7px; text-align: left; }
-.crew-name:hover { background: #1f2937; }
-.crew-favorite.active { color: #facc15; }
-.crew-remove { color: #fca5a5 !important; }
-
 .app-shell {
   width: min(1180px, 100%);
   margin: 0 auto;
@@ -1224,7 +1214,6 @@ html[data-theme="light"] .admin-row,
 html[data-theme="light"] .user-row,
 html[data-theme="light"] .modal,
 html[data-theme="light"] .announcement-history article,
-html[data-theme="light"] .crew-suggestions,
 html[data-theme="light"] .preferences-menu > div { background: #ffffff; color: #111827; }
 html[data-theme="light"] input,
 html[data-theme="light"] textarea,
@@ -1247,7 +1236,6 @@ html[data-theme="contrast"] .admin-row,
 html[data-theme="contrast"] .user-row,
 html[data-theme="contrast"] .modal,
 html[data-theme="contrast"] .announcement-history article,
-html[data-theme="contrast"] .crew-suggestions,
 html[data-theme="contrast"] .preferences-menu > div { background: #000; color: #fff; }
 html[data-theme="contrast"] input,
 html[data-theme="contrast"] textarea,
