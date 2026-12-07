@@ -10,11 +10,14 @@ const maxTextLength = 100_000;
 const maxCandidates = 100;
 
 function clean(value) {
-  return String(value || "").replace(/[\\]+$/g, "").trim();
+  const text = String(value || "").trim();
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 92) end -= 1;
+  return text.slice(0, end).trimEnd();
 }
 
 function titleName(value) {
-  return clean(value).split(/\s+/).map((part) => part ? `${part[0].toUpperCase()}${part.slice(1).toLowerCase()}` : "").join(" ");
+  return clean(value).split(/\s+/).map((part) => part.toLowerCase().replace(/(^|[.'-])([a-z])/g, (_match, separator, letter) => `${separator}${letter.toUpperCase()}`)).join(" ");
 }
 
 function normalizeLocation(value) {
@@ -48,6 +51,25 @@ function parseRoute(value) {
   const from = normalizeLocation(match[1]);
   const to = normalizeLocation(match[2]);
   return from && to ? [from, to] : null;
+}
+
+const crewRolePattern = "(?:Tractor|Tow|Tug) Driver and Headset(?: Operator)?|LWW|Left Wing Walk(?:er)?|Wing Walker LH|LH Wing Walker|RWW|Right Wing Walk(?:er)?|Wing Walker RH|RH Wing Walker|Marshaller|Marshall|Marshal|Tractor Driver|Tow Driver|Tug Driver|Headset Operator|Headset|Other Team(?: Members)?";
+
+function parseCrewRole(value) {
+  const line = clean(value);
+  const parenthesized = line.match(new RegExp(`^(${crewRolePattern})\\s*\\(([^()]+)\\)$`, "i"));
+  const separated = parenthesized || line.match(new RegExp(`^(${crewRolePattern})\\s*[-:]\\s*(.+)$`, "i"));
+  const match = separated || line.match(new RegExp(`^(${crewRolePattern})\\s+(.+)$`, "i"));
+  if (!match) return null;
+  const label = match[1].toLowerCase().replace(/\s+/g, " ");
+  const name = titleName(match[2]);
+  if (!name) return null;
+  if (["lww", "left wing walk", "left wing walker", "wing walker lh", "lh wing walker"].includes(label)) return { field: "leftWingWalker", name };
+  if (["rww", "right wing walk", "right wing walker", "wing walker rh", "rh wing walker"].includes(label)) return { field: "rightWingWalker", name };
+  if (["marshaller", "marshall", "marshal", "other team", "other team members"].includes(label)) return { field: "otherTeamMembers", name };
+  if (label.includes("driver and headset")) return { field: "driverAndHeadset", name };
+  if (label === "headset" || label === "headset operator") return { field: "headsetOperator", name };
+  return { field: "driver", name };
 }
 
 function localDateTimeToIso(dateText, timeText) {
@@ -109,6 +131,12 @@ function parseBlock(block) {
       else if (label === "other team") data.otherTeamMembers = titleName(value);
       continue;
     }
+    const crewRole = parseCrewRole(line);
+    if (crewRole) {
+      if (crewRole.field === "driverAndHeadset") data.driver = data.headsetOperator = crewRole.name;
+      else data[crewRole.field] = crewRole.name;
+      continue;
+    }
     const tail = line.match(/\b(?:N\d{1,5}[A-Z]{0,2}|[A-Z0-9]{1,2}-[A-Z0-9]{2,5})\b/i);
     if (tail && !data.tailNumber) {
       data.tailNumber = tail[0].toUpperCase();
@@ -125,18 +153,6 @@ function parseBlock(block) {
     const route = parseRoute(line);
     if (route) { [data.gate, data.towSpot] = route; continue; }
 
-    const role = line.match(/^(LWW|RWW|Marshaller|Tractor driver(?:\s+and\s+headset operator)?|Headset operator)\s*[-:]\s*(.+)$/i);
-    if (role) {
-      const label = role[1].toLowerCase();
-      const name = titleName(role[2]);
-      if (label === "lww") data.leftWingWalker = name;
-      else if (label === "rww") data.rightWingWalker = name;
-      else if (label === "marshaller") data.otherTeamMembers = name;
-      else if (label.startsWith("tractor driver and")) data.driver = data.headsetOperator = name;
-      else if (label.startsWith("tractor driver")) data.driver = name;
-      else data.headsetOperator = name;
-      continue;
-    }
     unclaimed.push(line);
   }
 
@@ -181,7 +197,9 @@ export function parseHistoricalTowText(text) {
 }
 
 export async function extractPdfText(buffer, options = {}) {
-  if (!Buffer.isBuffer(buffer) || buffer.length < 5 || buffer.length > 10 * 1024 * 1024 || !buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+  if (!Buffer.isBuffer(buffer)) throw new TypeError("PDF data must be a binary buffer.");
+  const pdfBytes = Buffer.from(buffer);
+  if (pdfBytes.length < 5 || pdfBytes.length > 10 * 1024 * 1024 || !pdfBytes.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
     throw new Error("Upload a valid PDF no larger than 10 MB.");
   }
   const child = spawn(options.pythonBin || process.env.PDF_PYTHON_BIN || "python3", [extractorPath], { stdio: ["pipe", "pipe", "pipe"] });
@@ -189,7 +207,7 @@ export async function extractPdfText(buffer, options = {}) {
   const errors = [];
   child.stdout.on("data", (chunk) => output.push(chunk));
   child.stderr.on("data", (chunk) => errors.push(chunk));
-  child.stdin.end(buffer);
+  child.stdin.end(pdfBytes);
   const exitCode = await new Promise((resolve, reject) => {
     let settled = false;
     const timer = setTimeout(() => {

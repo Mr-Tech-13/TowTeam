@@ -180,7 +180,9 @@ router.post("/historical-imports/text", (req, res) => {
 
 router.post("/historical-imports/pdf", express.raw({ type: "application/pdf", limit: "10mb" }), async (req, res) => {
   try {
-    const text = await extractPdfText(req.body);
+    if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: "Upload a valid PDF no larger than 10 MB." });
+    const pdfBytes = Buffer.from(req.body);
+    const text = await extractPdfText(pdfBytes);
     const candidates = parseHistoricalTowText(text);
     const drafts = saveHistoricalCandidates(candidates, {
       sourceType: "pdf",

@@ -747,6 +747,7 @@ export default function App() {
   const [workflowSyncStatus, setWorkflowSyncStatus] = useState("");
   const [pendingAnnouncements, setPendingAnnouncements] = useState([]);
   const [announcementError, setAnnouncementError] = useState("");
+  const preferencesMenuRef = useRef(null);
   const activeSearchQuery = useDebouncedSearch(activeSearch);
   const historySearchQuery = useDebouncedSearch(historySearch);
   const historyPage = historyPaging.search === historySearchQuery && historyPaging.pageSize === historyPageSize ? historyPaging.page : 1;
@@ -859,6 +860,15 @@ export default function App() {
     const interval = window.setInterval(refresh, 60_000);
     return () => { window.removeEventListener('focus', refresh); window.clearInterval(interval); };
   }, [user]);
+
+  useEffect(() => {
+    function closePreferencesMenu(event) {
+      const menu = preferencesMenuRef.current;
+      if (menu?.open && !menu.contains(event.target)) menu.removeAttribute("open");
+    }
+    document.addEventListener("pointerdown", closePreferencesMenu);
+    return () => document.removeEventListener("pointerdown", closePreferencesMenu);
+  }, []);
 
   async function acknowledgeCurrentAnnouncement() {
     const current = pendingAnnouncements[0];
@@ -1000,6 +1010,8 @@ export default function App() {
       tailNumber: tow.tailNumber || ""
     });
     setManualError("");
+    setActiveTow(null);
+    setTowPage("confirm");
     openTab("setup");
   }
 
@@ -1178,7 +1190,7 @@ export default function App() {
         </div>
         <div className="top-actions">
           <span className="user-pill">{user.username} ({user.accountType === "local_admin" ? "local admin" : user.accountType === "super_admin" ? "super admin" : user.role})</span>
-          <details className="preferences-menu">
+          <details className="preferences-menu" ref={preferencesMenuRef}>
             <summary aria-label={`${t('theme')} / ${t('language')}`} title={`${t('theme')} / ${t('language')}`}>Aa</summary>
             <div>
               <label><span>{t('theme')}</span><select value={preferences.theme} onChange={(event) => void changePreference({ theme: event.target.value })}><option value="system">{t('system')}</option><option value="dark">{t('dark')}</option><option value="light">{t('light')}</option><option value="contrast">{t('contrast')}</option></select></label>
@@ -1307,6 +1319,11 @@ export default function App() {
               <a className="btn ghost" href={towChecklistPreviewUrl(activeTow.id)} rel="noreferrer" target="_blank">
                 <Eye size={18} /> {t('previewPdf')}
               </a>
+              {activeTow.status === "tow_completed" && !activeTow.towPaperCompletedAt && (
+                <button className="btn blue" onClick={() => startTowBack(activeTow)} type="button">
+                  <RotateCcw size={18} /> {t('towBack')}
+                </button>
+              )}
             </div>
           </section>
         )}

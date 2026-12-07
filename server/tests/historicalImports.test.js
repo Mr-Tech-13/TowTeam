@@ -69,6 +69,42 @@ Christian
   assert.ok(candidate.parserWarnings.some((warning) => warning.includes("Unlabeled crew")));
 });
 
+test("parses parenthesized and aliased crew roles into tow fields", () => {
+  const [candidate] = parseHistoricalTowText(`A6-EXO
+12/5/26
+245-254D
+13:10-13:22
+LWW (R.MORALES)
+RWW (H.HURTADO)
+Marshall (C.BALLARD)
+Headset (T.REED)
+Tow Driver (M.DIAZ)`);
+  assert.equal(candidate.leftWingWalker, "R.Morales");
+  assert.equal(candidate.rightWingWalker, "H.Hurtado");
+  assert.equal(candidate.otherTeamMembers, "C.Ballard");
+  assert.equal(candidate.headsetOperator, "T.Reed");
+  assert.equal(candidate.driver, "M.Diaz");
+  assert.equal(candidate.notes, "");
+  assert.ok(!candidate.parserWarnings.some((warning) => warning.includes("Unlabeled crew")));
+});
+
+test("parses plain and combined crew role formats before route detection", () => {
+  const [candidate] = parseHistoricalTowText(`A6-EXR
+12/6/26
+254D-245
+09:10-09:20
+Left Wing Walker Alex Smith
+Right Wing Walk: Jordan Lee
+Tractor Driver and Headset Operator - Chris Jones`);
+  assert.equal(candidate.leftWingWalker, "Alex Smith");
+  assert.equal(candidate.rightWingWalker, "Jordan Lee");
+  assert.equal(candidate.driver, "Chris Jones");
+  assert.equal(candidate.headsetOperator, "Chris Jones");
+  assert.equal(candidate.gate, "254D");
+  assert.equal(candidate.towSpot, "245");
+  assert.equal(candidate.notes, "");
+});
+
 test("parses labeled fields extracted from a fillable tow paper", () => {
   const [candidate] = parseHistoricalTowText(`Airline: EK
 Aircraft Reg: A6-EXO
@@ -106,6 +142,13 @@ test("extracts fillable tow paper values from an uploaded PDF", async () => {
   assert.equal(candidate.aircraftType, "A380-800");
   assert.equal(candidate.gate, "245");
   assert.equal(candidate.towSpot, "254D");
+});
+
+test("PDF extraction rejects non-buffer values before inspecting them", async () => {
+  const hostile = { get length() { throw new Error("Unexpected property access."); } };
+  for (const value of [null, undefined, "pdf", [], new Uint8Array(8), hostile, { type: "Buffer", data: [] }]) {
+    await assert.rejects(() => extractPdfText(value), TypeError);
+  }
 });
 
 test("reviewed historical draft commits as a completed tow", () => {
